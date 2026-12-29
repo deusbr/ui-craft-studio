@@ -311,3 +311,41 @@ test('installStudioClients and stdio MCP server (Content-Length + NDJSON, 10 too
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('CLI prints version and rejects unknown options, missing values, and invalid ports', () => {
+  const { spawnSync } = require('node:child_process');
+  const cli = path.resolve(__dirname, '../bin/ui-craft-studio.cjs');
+  const pkg = require('../package.json');
+  const run = (args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+
+  for (const flag of ['--version', '-v', 'version']) {
+    const res = run([flag]);
+    assert.equal(res.status, 0, flag);
+    assert.equal(res.stdout.trim(), pkg.version);
+  }
+
+  const unknown = run(['catalog', '--bogus']);
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /Unknown option: --bogus/);
+
+  const missing = run(['design', 'A brief', '--project']);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Missing value for --project/);
+
+  const missingBeforeFlag = run(['design', 'A brief', '--project', '--json']);
+  assert.equal(missingBeforeFlag.status, 1);
+  assert.match(missingBeforeFlag.stderr, /Missing value for --project/);
+
+  for (const badPort of ['abc', '70000', '-1', '43.5']) {
+    const res = run(['web', '--port', badPort]);
+    assert.equal(res.status, 1, badPort);
+    assert.match(res.stderr, /Invalid --port value/);
+  }
+
+  // --flag=value form and `--` positional separator keep working.
+  const catalog = run(['catalog', '--json']);
+  assert.equal(catalog.status, 0);
+  const separated = run(['catalog', '--', 'directions']);
+  assert.equal(separated.status, 0);
+  assert.match(separated.stdout, /directions|Obsidian/i);
+});
