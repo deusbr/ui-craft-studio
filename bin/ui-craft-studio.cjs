@@ -6,6 +6,18 @@ const { listDesignCatalog, researchDesignEcosystem } = require('../lib/craft-res
 const { DesignStore, defaultStudioHome } = require('../lib/store.cjs');
 const { createDesignWebServer } = require('../lib/studio-web.cjs');
 const { installStudioClients, checkStudioStatus } = require('../lib/installers.cjs');
+const { version: PACKAGE_VERSION } = require('../package.json');
+
+const VALUE_OPTIONS = {
+  '--project': 'projectPath',
+  '--name': 'appName',
+  '--platforms': 'platforms',
+  '--direction': 'direction',
+  '--research': 'research',
+  '--out': 'targetDir',
+  '--port': 'port',
+  '--clients': 'clients'
+};
 
 function parseArgs(argv) {
   const [cmd = 'help', ...rest] = argv;
@@ -23,19 +35,38 @@ function parseArgs(argv) {
     offline: false,
     json: false
   };
+  let positionalOnly = false;
   for (let i = 0; i < rest.length; i += 1) {
     const a = rest[i];
-    if (a === '--project' && rest[i + 1]) opts.projectPath = rest[++i];
-    else if (a === '--name' && rest[i + 1]) opts.appName = rest[++i];
-    else if (a === '--platforms' && rest[i + 1]) opts.platforms = rest[++i].split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--direction' && rest[i + 1]) opts.direction = rest[++i];
-    else if (a === '--research' && rest[i + 1]) opts.research = rest[++i];
-    else if (a === '--out' && rest[i + 1]) opts.targetDir = rest[++i];
-    else if (a === '--port' && rest[i + 1]) opts.port = Number(rest[++i]) || 4322;
-    else if (a === '--clients' && rest[i + 1]) opts.clients = rest[++i].split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--offline') opts.offline = true;
-    else if (a === '--json') opts.json = true;
-    else if (!a.startsWith('-')) opts.positional.push(a);
+    if (positionalOnly) { opts.positional.push(a); continue; }
+    if (a === '--') { positionalOnly = true; continue; }
+    if (a === '--offline') { opts.offline = true; continue; }
+    if (a === '--json') { opts.json = true; continue; }
+    const eq = a.indexOf('=');
+    const flag = eq > 0 ? a.slice(0, eq) : a;
+    if (Object.hasOwn(VALUE_OPTIONS, flag)) {
+      let value = eq > 0 ? a.slice(eq + 1) : rest[i + 1];
+      if (value === undefined || value === '' || (eq < 0 && value.startsWith('--'))) {
+        throw new Error(`Missing value for ${flag}.`);
+      }
+      if (eq < 0) i += 1;
+      const key = VALUE_OPTIONS[flag];
+      if (key === 'platforms' || key === 'clients') {
+        opts[key] = value.split(',').map((v) => v.trim()).filter(Boolean);
+        if (opts[key].length === 0) throw new Error(`Missing value for ${flag}.`);
+      } else if (key === 'port') {
+        const port = Number(value);
+        if (!Number.isInteger(port) || port < 0 || port > 65535) {
+          throw new Error(`Invalid --port value: ${value}. Expected an integer between 0 and 65535.`);
+        }
+        opts.port = port;
+      } else {
+        opts[key] = value;
+      }
+      continue;
+    }
+    if (a.startsWith('-')) throw new Error(`Unknown option: ${a}. Run "ui-craft-studio --help" for usage.`);
+    opts.positional.push(a);
   }
   return opts;
 }
@@ -55,12 +86,18 @@ function printUsage() {
     '  web                      Launch Local Multi-Viewport Interactive Workbench (port 4322)',
     '  mcp                      Start stdio MCP Server',
     '  install                  Install MCP + SKILL.md across Codex, Gemini CLI, Claude Code, Claude Desktop',
-    '  status                   Check MCP + Skill installation status'
+    '  status                   Check MCP + Skill installation status',
+    '  --version, -v            Print the package version',
+    '  --help, -h               Show this usage'
   ].join('\n'));
 }
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.cmd === '--version' || opts.cmd === '-v' || opts.cmd === 'version') {
+    console.log(PACKAGE_VERSION);
+    return;
+  }
   if (opts.cmd === 'help' || opts.cmd === '--help' || opts.cmd === '-h') {
     printUsage();
     return;

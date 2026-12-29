@@ -8,7 +8,7 @@
     "ui-craft-studio-mcp": "./bin/mcp-server.cjs"
   },
   "scripts": {
-    "check": "node --check index.cjs && node --check bin/ui-craft-studio.cjs && node --check bin/mcp-server.cjs && node --check lib/project-scanner.cjs && node --check lib/design-library.cjs && node --check lib/craft-research.cjs && node --check lib/anti-slop-auditor.cjs && node --check lib/creative-direction.cjs && node --check lib/product-story-builder.cjs && node --check lib/prototype-builder.cjs && node --check lib/orchestrator.cjs && node --check lib/store.cjs && node --check lib/studio-web.cjs && node --check lib/installers.cjs && node --check tests/studio.test.cjs",
+    "check": "node --check index.cjs && node --check bin/ui-craft-studio.cjs && node --check bin/mcp-server.cjs && node --check lib/project-scanner.cjs && node --check lib/design-library.cjs && node --check lib/craft-research.cjs && node --check lib/anti-slop-auditor.cjs && node --check lib/creative-direction.cjs && node --check lib/product-story-builder.cjs && node --check lib/prototype-builder.cjs && node --check lib/orchestrator.cjs && node --check lib/store.cjs && node --check lib/studio-web.cjs && node --check lib/installers.cjs && node --check lib/browser-qa.cjs && node --check lib/icons.cjs && node --check lib/screen-archetypes.cjs && node --check tests/studio.test.cjs",
     "test": "node --test tests/studio.test.cjs"
   },
   "keywords": [

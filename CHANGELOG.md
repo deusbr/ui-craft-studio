@@ -2,6 +2,12 @@
 
 All notable changes to `ui-craft-studio` are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **CLI argument handling:** added `--version`/`-v`, `--flag=value` support, and `--` positional separator; unknown options, missing option values, and invalid `--port` values now fail with a clear error instead of being silently ignored or falling back to defaults.
+- **`npm run check` coverage:** syntax-check now includes `lib/browser-qa.cjs`, `lib/icons.cjs`, and `lib/screen-archetypes.cjs`, which were previously omitted.
+
 ## [1.1.0] - 2026-11-24
 
 ### Added
